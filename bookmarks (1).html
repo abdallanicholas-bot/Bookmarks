@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bookmarks</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235b8cff'/%3E%3Cstop offset='1' stop-color='%233b5bdb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cpath d='M20 12h24a3 3 0 0 1 3 3v37l-15-9-15 9V15a3 3 0 0 1 3-3z' fill='%23fff'/%3E%3Cpath d='M32 20l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z' fill='%23ffc53d'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --text: #1d1f23;
+    --muted: #6b7280;
+    --border: #e3e5e8;
+    --accent: #3b6ef5;
+    --accent-hover: #2f5bd0;
+    --danger: #e5484d;
+    --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 14px rgba(0,0,0,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15171a;
+      --card: #1f2226;
+      --text: #eceef1;
+      --muted: #9aa1ab;
+      --border: #2e3237;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.25);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  main { max-width: 900px; margin: 0 auto; padding: 48px 20px; }
+  h1 { margin: 0 0 6px; font-size: 1.9rem; letter-spacing: -0.02em; }
+  .subtitle { margin: 0 0 28px; color: var(--muted); }
+
+  form {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr auto;
+    gap: 10px;
+    background: var(--card);
+    padding: 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  @media (max-width: 640px) { form { grid-template-columns: 1fr; } }
+  input {
+    font: inherit;
+    padding: 11px 13px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,110,245,.2); }
+  button.add {
+    font: inherit; font-weight: 600;
+    padding: 11px 20px;
+    border: none; border-radius: 9px;
+    background: var(--accent); color: #fff;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  button.add:hover { background: var(--accent-hover); }
+  .error { color: var(--danger); font-size: .9rem; min-height: 1.3em; margin: 8px 4px 0; }
+
+  .toolbar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin: 26px 0 14px; gap: 12px;
+  }
+  .count { color: var(--muted); font-size: .9rem; }
+  .toolbar input { padding: 8px 12px; width: 220px; max-width: 50%; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 14px;
+  }
+  .tile {
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 10px 14px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    transition: transform .15s, border-color .15s;
+  }
+  .tile:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .tile a.icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 64px; height: 64px;
+    border-radius: 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    overflow: hidden;
+  }
+  .tile a.icon:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .tile img { width: 36px; height: 36px; }
+  .letter {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem; font-weight: 700; color: #fff;
+  }
+  .name {
+    margin-top: 10px; font-weight: 600; font-size: .95rem;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .domain {
+    font-size: .78rem; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .actions {
+    position: absolute; top: 6px; right: 6px;
+    display: flex; gap: 2px;
+    opacity: 0; transition: opacity .15s;
+  }
+  .tile:hover .actions, .tile:focus-within .actions { opacity: 1; }
+  .actions button {
+    border: none; background: transparent; color: var(--muted);
+    width: 26px; height: 26px; border-radius: 7px;
+    cursor: pointer; font-size: .9rem; line-height: 1;
+  }
+  .actions button:hover { background: var(--bg); color: var(--text); }
+  .actions button.del:hover { color: var(--danger); }
+
+  .empty {
+    text-align: center; color: var(--muted);
+    padding: 60px 20px;
+    border: 2px dashed var(--border); border-radius: 14px;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>My Bookmarks</h1>
+  <p class="subtitle">Add a site, then click its icon to visit it. Your bookmarks are saved in this browser.</p>
+
+  <form id="addForm" autocomplete="off">
+    <input id="nameInput" type="text" placeholder="Site name (e.g. GitHub)" maxlength="40" required>
+    <input id="urlInput" type="text" placeholder="URL (e.g. github.com)" required>
+    <button class="add" type="submit" id="submitBtn">Add bookmark</button>
+  </form>
+  <div class="error" id="error"></div>
+
+  <div class="toolbar">
+    <span class="count" id="count"></span>
+    <input id="search" type="search" placeholder="Filter bookmarks…">
+  </div>
+
+  <div class="grid" id="grid"></div>
+</main>
+
+<script>
+  const STORAGE_KEY = "bookmarks.v1";
+  const grid = document.getElementById("grid");
+  const form = document.getElementById("addForm");
+  const nameInput = document.getElementById("nameInput");
+  const urlInput = document.getElementById("urlInput");
+  const submitBtn = document.getElementById("submitBtn");
+  const errorEl = document.getElementById("error");
+  const countEl = document.getElementById("count");
+  const searchEl = document.getElementById("search");
+
+  let bookmarks = load();
+  let editingId = null;
+
+  function load() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      return Array.isArray(data) ? data : [];
+    } catch { return []; }
+  }
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(bookmarks)); }
+    catch { errorEl.textContent = "Couldn't save — browser storage may be disabled."; }
+  }
+
+  // Accepts "github.com", "www.x.com/path", or full URLs; returns a normalized URL or null.
+  function normalizeUrl(raw) {
+    let value = raw.trim();
+    if (!value) return null;
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) value = "https://" + value;
+    try {
+      const url = new URL(value);
+      if (!["http:", "https:"].includes(url.protocol)) return null;
+      if (!url.hostname.includes(".") && url.hostname !== "localhost") return null;
+      return url.href;
+    } catch { return null; }
+  }
+
+  function faviconUrl(href) {
+    const host = new URL(href).hostname;
+    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+  }
+
+  function colorFor(text) {
+    let h = 0;
+    for (const c of text) h = (h * 31 + c.charCodeAt(0)) % 360;
+    return `hsl(${h}, 55%, 50%)`;
+  }
+
+  function letterFallback(name) {
+    const div = document.createElement("div");
+    div.className = "letter";
+    div.style.background = colorFor(name);
+    div.textContent = (name.trim()[0] || "?").toUpperCase();
+    return div;
+  }
+
+  function render() {
+    const q = searchEl.value.trim().toLowerCase();
+    const list = bookmarks.filter(b =>
+      b.name.toLowerCase().includes(q) || b.url.toLowerCase().includes(q));
+
+    grid.innerHTML = "";
+    countEl.textContent = `${bookmarks.length} bookmark${bookmarks.length === 1 ? "" : "s"}`;
+
+    if (bookmarks.length === 0) {
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1">No bookmarks yet — add your first site above.</div>';
+      return;
+    }
+    if (list.length === 0) {
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1">No bookmarks match your filter.</div>';
+      return;
+    }
+
+    for (const b of list) {
+      const tile = document.createElement("div");
+      tile.className = "tile";
+
+      const link = document.createElement("a");
+      link.className = "icon";
+      link.href = b.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.title = `Visit ${b.name}`;
+      link.setAttribute("aria-label", `Visit ${b.name}`);
+
+      const img = document.createElement("img");
+      img.src = faviconUrl(b.url);
+      img.alt = "";
+      img.onerror = () => img.replaceWith(letterFallback(b.name));
+      link.appendChild(img);
+
+      const name = document.createElement("div");
+      name.className = "name";
+      name.textContent = b.name;
+
+      const domain = document.createElement("div");
+      domain.className = "domain";
+      domain.textContent = new URL(b.url).hostname.replace(/^www\./, "");
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      const edit = document.createElement("button");
+      edit.textContent = "✎";
+      edit.title = "Edit";
+      edit.setAttribute("aria-label", `Edit ${b.name}`);
+      edit.onclick = () => startEdit(b.id);
+      const del = document.createElement("button");
+      del.className = "del";
+      del.textContent = "✕";
+      del.title = "Delete";
+      del.setAttribute("aria-label", `Delete ${b.name}`);
+      del.onclick = () => remove(b.id);
+      actions.append(edit, del);
+
+      tile.append(actions, link, name, domain);
+      grid.appendChild(tile);
+    }
+  }
+
+  function startEdit(id) {
+    const b = bookmarks.find(x => x.id === id);
+    if (!b) return;
+    editingId = id;
+    nameInput.value = b.name;
+    urlInput.value = b.url;
+    submitBtn.textContent = "Save changes";
+    nameInput.focus();
+  }
+
+  function resetForm() {
+    editingId = null;
+    form.reset();
+    submitBtn.textContent = "Add bookmark";
+  }
+
+  function remove(id) {
+    const b = bookmarks.find(x => x.id === id);
+    if (!b || !confirm(`Delete "${b.name}"?`)) return;
+    bookmarks = bookmarks.filter(x => x.id !== id);
+    if (editingId === id) resetForm();
+    save();
+    render();
+  }
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    errorEl.textContent = "";
+    const name = nameInput.value.trim();
+    const url = normalizeUrl(urlInput.value);
+
+    if (!name) { errorEl.textContent = "Please enter a name."; return; }
+    if (!url) { errorEl.textContent = "That doesn't look like a valid web address."; return; }
+
+    if (editingId) {
+      const b = bookmarks.find(x => x.id === editingId);
+      if (b) { b.name = name; b.url = url; }
+    } else {
+      bookmarks.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, url });
+    }
+    save();
+    resetForm();
+    render();
+    nameInput.focus();
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && editingId) resetForm();
+  });
+  searchEl.addEventListener("input", render);
+
+  // Keep multiple open tabs in sync
+  window.addEventListener("storage", e => {
+    if (e.key === STORAGE_KEY) { bookmarks = load(); render(); }
+  });
+
+  render();
+</script>
+</body>
+</html>
